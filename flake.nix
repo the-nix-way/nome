@@ -65,6 +65,10 @@
       url = "https://flakehub.com/f/DeterminateSystems/nuenv/0.1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     secure-build.url = "https://flakehub.com/f/DeterminateSystems/secure-build/0.1";
   };
 
@@ -253,7 +257,7 @@
           { pkgs, ... }:
           import ./home-manager {
             inherit pkgs stateVersion username;
-            imports = [ ];
+            imports = [ inputs.rex.homeModules.default ];
           };
       };
 
