@@ -18,11 +18,14 @@
     vim-nix
     {
       # Tree-sitter parsers and queries; highlighting is enabled per filetype
-      plugin = nvim-treesitter.withPlugins (p: [ p.meson ]);
+      plugin = nvim-treesitter.withPlugins (p: [
+        p.meson
+        p.nu
+      ]);
       type = "lua";
       config = ''
         vim.api.nvim_create_autocmd("FileType", {
-          pattern = { "meson" },
+          pattern = { "meson", "nu" },
           callback = function() vim.treesitter.start() end,
         })
       '';
