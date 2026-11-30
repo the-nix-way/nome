@@ -22,7 +22,15 @@
       batgrep
       batwatch
     ];
-    syntaxes = { };
+    syntaxes.nushell = {
+      src = pkgs.fetchFromGitHub {
+        owner = "kurokirasama";
+        repo = "nushell_sublime_syntax";
+        rev = "8a1bb9205859d0c2f362c6c5a2b7ef1a7a87c387";
+        sha256 = "sha256-2A7c6/FOsOyzyGAshZJZvZ/m5w1cKj7uckB+pzdlr3M=";
+      };
+      file = "nushell.sublime-syntax";
+    };
     themes.${pkgs.themes.bat} = {
       src = pkgs.fetchFromGitHub {
         owner = "folke";
