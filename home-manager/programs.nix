@@ -66,6 +66,8 @@
   eza = {
     enable = true;
     enableZshIntegration = true;
+    # Abbreviate Nix store hashes in file names and paths
+    extraOptions = [ "--short-nix" ];
   };
 
   # Fuzzy finder
