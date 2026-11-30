@@ -111,6 +111,7 @@ in
       rust-cleanup
       js-cleanup
       misc-cleanup
+      scanner-cleanup
       project-cleanup $days
 
       let freed = ((free-bytes) - $before)
@@ -187,6 +188,14 @@ in
       if (installed go) {
         print "> Cleaning the Go build cache..."
         ^go clean -cache
+      }
+    }
+
+    # Grype's vulnerability database; Grype downloads a fresh one on its next scan
+    def scanner-cleanup [] {
+      if (installed grype) {
+        print "> Deleting the Grype database..."
+        ^grype db delete
       }
     }
 
