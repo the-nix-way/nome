@@ -102,7 +102,11 @@
       ];
     };
 
-    settings.theme = pkgs.themes.helix;
+    settings = {
+      theme = pkgs.themes.helix;
+      # Type jk in insert mode to go back to normal mode
+      keys.insert.j.k = "normal_mode";
+    };
   };
 
   # Configure HM itself
