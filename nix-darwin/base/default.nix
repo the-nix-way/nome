@@ -79,6 +79,9 @@
     customSettings = {
       trusted-users = [ constants.username ];
       flake-registry = "/etc/${constants.flake-registry-file}";
+      # Export OpenTelemetry traces of evaluation, builds, substitutions, and HTTP requests
+      otlp = true;
+      otlp-endpoint = "http://127.0.0.1:4318";
       extra-experimental-features = [
         "baked-derivations"
         "build-time-fetch-tree"
