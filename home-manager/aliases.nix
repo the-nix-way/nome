@@ -52,6 +52,9 @@
     # kubectl
     k = "kubectl";
 
+    # Terraform
+    tf = "terraform";
+
     # Direnv helpers
     da = "direnv allow";
     dr = "direnv reload";
