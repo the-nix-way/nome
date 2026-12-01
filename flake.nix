@@ -231,6 +231,9 @@
         inherit (inputs.secure-build.packages.${system}) flakeaudit flakebom;
 
         # In-tree packages (so I can remove tests and stuff)
+        frankensonos = final.callPackage ./nix/frankensonos.nix {
+          fenix = inputs.fenix.packages.${system};
+        };
         opa = final.callPackage ./nix/opa.nix { };
 
         # VS Code's self-updater overwrote the 1.144.0 store path, which breaks the rsync

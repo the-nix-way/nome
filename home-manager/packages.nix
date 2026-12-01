@@ -57,6 +57,7 @@ let
     easy-template
     fastfetch
     ffmpeg
+    frankensonos
     gleam
     glow
     hugo
