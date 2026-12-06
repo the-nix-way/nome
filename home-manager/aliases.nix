@@ -36,6 +36,16 @@
   };
 
   shell = {
+    # Navigation
+    ".." = "cd ..";
+    "..." = "cd ../..";
+    "...." = "cd ../../..";
+    "....." = "cd ../../../..";
+    # Back to the previous directory
+    "-" = "cd -";
+    # Print PATH one entry per line
+    path = "echo $PATH | tr ':' '\\n'";
+
     # General
     cat = "bat";
     dc = "docker compose";
@@ -70,6 +80,8 @@
     flush-dns = "sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder";
     # Show everything listening on a TCP port
     listening = "sudo lsof -iTCP -sTCP:LISTEN -n -P";
+    # The same, but only my own processes and without sudo
+    ports = "lsof -iTCP -sTCP:LISTEN -n -P";
     local-ip = "ipconfig getifaddr en0";
     public-ip = "curl -s https://icanhazip.com";
     # Renew the DHCP lease on en0 (Wi-Fi)
@@ -116,6 +128,7 @@
     http = "xh";
     rcr = "rex config reload";
     uuidv7 = "python3 -c 'import uuid; print(uuid.uuid7())'";
+    we = "watchexec";
     wx = "watchexec";
     yt = "yt-dlp --cookies-from-browser firefox";
   };
