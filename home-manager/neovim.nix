@@ -24,8 +24,12 @@
       ]);
       type = "lua";
       config = ''
+        -- Neovim doesn't detect MDX, so treat it as Markdown for highlighting
+        vim.filetype.add({ extension = { mdx = "mdx" } })
+        vim.treesitter.language.register("markdown", "mdx")
+
         vim.api.nvim_create_autocmd("FileType", {
-          pattern = { "meson", "nu" },
+          pattern = { "mdx", "meson", "nu" },
           callback = function() vim.treesitter.start() end,
         })
       '';
