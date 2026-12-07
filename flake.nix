@@ -231,6 +231,7 @@
         inherit (inputs.secure-build.packages.${system}) flakeaudit flakebom;
 
         # In-tree packages (so I can remove tests and stuff)
+        corelocationcli = final.callPackage ./nix/corelocationcli.nix { };
         frankensonos = final.callPackage ./nix/frankensonos.nix {
           fenix = inputs.fenix.packages.${system};
         };
