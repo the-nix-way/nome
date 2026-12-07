@@ -268,6 +268,38 @@ in
     }
   '')
 
+  (nu "weather" ''
+    # Show the weather forecast from wttr.in
+    def main [
+      ...location: string, # Where to look; defaults to your current location
+      --now (-n), # Show only the current conditions
+      --short (-s), # Show a one-line summary
+    ] {
+      let place = if ($location | is-empty) { here } else { $location | str join " " }
+      let query = if $short { "format=3" } else if $now { "F0" } else { "F" }
+      let url = $"https://wttr.in/($place | str replace --all " " "+")?($query)"
+      ^${pkgs.curl}/bin/curl --silent --show-error --fail-with-body $url
+    }
+
+    # Your location from macOS Location Services, or an empty string so that
+    # wttr.in falls back to guessing from your IP address
+    def here []: nothing -> string {
+      let result = (^${pkgs.corelocationcli}/bin/CoreLocationCLI --json | complete)
+      if $result.exit_code != 0 {
+        print --stderr "Couldn't get your location from Location Services, so guessing from your IP address"
+        return ""
+      }
+
+      let loc = ($result.stdout | from json)
+      let city = ($loc | get --optional locality)
+      if ($city | is-empty) {
+        $"($loc.latitude),($loc.longitude)"
+      } else {
+        [$city ($loc | get --optional administrativeArea)] | compact --empty | str join ", "
+      }
+    }
+  '')
+
   (nu "docker-cleanup" ''
     docker system prune -af
     docker volume prune -f
