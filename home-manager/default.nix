@@ -84,6 +84,7 @@
             };
 
             # Rex config
+            ".config/rex/autoname.lua".source = ./config/rex/autoname.lua;
             ".config/rex/init.lua".source = ./config/rex/init.lua;
 
             # SwiftBar plugin: free disk space in the menu bar, refreshed every 5 minutes
@@ -107,6 +108,28 @@
             StandardErrorPath = "/tmp/clean-rust-targets.log";
             StandardOutPath = "/tmp/clean-rust-targets.log";
             StartInterval = 3600;
+          };
+        };
+        # Names Rex tabs and panes after their directories. It's a watcher rather than part of
+        # init.lua; see the comment at the top of autoname.lua. The script's store path is used
+        # so that editing it changes the agent and Home Manager restarts it.
+        launchd.agents.rex-autoname = {
+          enable = true;
+          config = {
+            # Rex installs itself as an app, not through Nix
+            ProgramArguments = [
+              "${pkgs.lib.homeDirectory}/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+              "do"
+              "${./config/rex/autoname.lua}"
+              "--all"
+            ];
+            # Restart it if it exits, such as when the Rex server restarts
+            KeepAlive = true;
+            ProcessType = "Background";
+            RunAtLoad = true;
+            StandardErrorPath = "/tmp/rex-autoname.log";
+            StandardOutPath = "/tmp/rex-autoname.log";
+            ThrottleInterval = 30;
           };
         };
         nix.package = null; # Make sure Home Manager doesn't overwrite my Nix
