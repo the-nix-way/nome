@@ -104,3 +104,35 @@ rex.action{
 rex.bind("cmd+shift+r", "rename_tab")
 rex.bind("cmd+r", "rename_pane")
 
+-- Rex binds cmd+1 to cmd+9 to tabs 1-9 itself. The free cmd+letter keys, in
+-- alphabetical order, carry on from tab 10. Letters that macOS, text editing,
+-- Rex or this file already use on cmd are skipped.
+local reserved = {
+  a = true, -- select all
+  c = true, -- copy
+  d = true, -- split pane
+  f = true, -- find
+  g = true, -- find next
+  h = true, -- hide (macOS)
+  k = true, -- clear or session picker
+  m = true, -- minimize (macOS)
+  n = true, -- new window
+  p = true, -- command palette
+  q = true, -- quit (macOS)
+  r = true, -- rename_pane
+  t = true, -- new_tab
+  v = true, -- paste
+  w = true, -- close tab
+  x = true, -- cut
+  z = true, -- undo
+}
+
+local index = 10
+for byte = string.byte("a"), string.byte("z") do
+  local letter = string.char(byte)
+  if not reserved[letter] then
+    rex.bind("cmd+" .. letter, "client.tab.goto", { index = index })
+    index = index + 1
+  end
+end
+
