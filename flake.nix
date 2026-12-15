@@ -106,7 +106,7 @@
       };
     in
     {
-      formatter = forEachSupportedSystem ({ pkgs, ... }: pkgs.nixfmt);
+      formatter = forEachSupportedSystem ({ pkgs, ... }: pkgs.nixfmt-tree);
 
       checks = forEachSupportedSystem (
         { pkgs, ... }:
