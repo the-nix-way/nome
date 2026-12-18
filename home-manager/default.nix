@@ -141,7 +141,7 @@
           };
         };
         nix.package = null; # Make sure Home Manager doesn't overwrite my Nix
-        inherit imports;
+        imports = imports ++ [ ./claude-accounts.nix ];
         programs = import ./programs.nix { inherit pkgs; };
         services.ssh-agent.enable = true;
       };

@@ -53,6 +53,27 @@
     enableZshIntegration = true;
   };
 
+  # Claude Code: Determinate account by default, personal in my own repos (./claude-accounts.nix)
+  claude-accounts = {
+    enable = true;
+    default = "work";
+    prompt = true;
+    accounts = {
+      personal = {
+        directories = [
+          "nushell"
+          "oss"
+          "the-nix-way"
+        ];
+        sharedPaths = [
+          "settings.json"
+          "skills"
+        ];
+      };
+      work = { };
+    };
+  };
+
   # Easy shell environments
   direnv = {
     enable = true;
