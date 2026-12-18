@@ -122,8 +122,8 @@ in
       type = lib.types.bool;
       default = false;
       description = ''
-        Whether plain `claude` in an interactive zsh asks which account to run as, with the
-        directory's account preselected. It doesn't ask in a shell `claude-use` pinned, when
+        Whether plain `claude` in an interactive zsh asks which account to run as. There's no
+        default: you pick one each time. It doesn't ask in a shell `claude-use` pinned, when
         input or output isn't a terminal, or for `-p`, `--version`, and `--help`.
       '';
     };
@@ -203,7 +203,7 @@ in
       (( $+functions[compdef] )) && compdef _claude_use claude-use
 
       ${lib.optionalString cfg.prompt ''
-        # Plain `claude` asks which account to run as; Enter takes this directory's
+        # Plain `claude` asks which account to run as, with no default
         claude() {
           case "''${1:-}" in
             -p|--print|-v|--version|-h|--help) command claude "$@"; return ;;
@@ -214,20 +214,14 @@ in
           fi
 
           local -a accounts=(${names})
-          local default=$(_claude_account_for_dir "$PWD")
           local i choice key
           print "Claude Code account:"
           for i in {1..$#accounts}; do
-            if [[ $accounts[i] == $default ]]; then
-              print -P "  %B$i) $accounts[i]%b (Enter)"
-            else
-              print "  $i) $accounts[i]"
-            fi
+            print "  $i) $accounts[i]"
           done
           while [ -z "$choice" ]; do
             read -rsk1 key
             case "$key" in
-              $'\n'|$'\r') choice=$default ;;
               q|$'\e') return 130 ;;
               <->) (( key >= 1 && key <= $#accounts )) && choice=$accounts[key] ;;
               *)
