@@ -44,6 +44,7 @@ let
   docsTools = with pkgs; [ zensical ];
 
   misc = with pkgs; [
+    amber
     asciinema
     bottom
     btop
@@ -65,6 +66,7 @@ let
     jid
     jj-starship
     jq
+    leaf
     mprocs
     netlify-cli
     ngrok

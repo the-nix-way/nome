@@ -746,6 +746,27 @@
         "type": "github"
       }
     },
+    "leaf": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797432352,
+        "narHash": "sha256-Dpm4bO3IPMW4T8Loa6upl8K9278uukFtd8EAEQFZqxE=",
+        "owner": "DeepanshuMishraa",
+        "repo": "leaf",
+        "rev": "75ac29ddc68b2cf06fe07a6f16e44309a7c7f4d4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "DeepanshuMishraa",
+        "ref": "v0.22.0",
+        "repo": "leaf",
+        "type": "github"
+      }
+    },
     "mk-naked-shell": {
       "flake": false,
       "locked": {
@@ -1185,6 +1206,7 @@
         "git-hooks": "git-hooks",
         "home-manager": "home-manager",
         "jj-starship": "jj-starship",
+        "leaf": "leaf",
         "nh": "nh",
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs_3",

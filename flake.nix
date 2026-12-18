@@ -52,6 +52,10 @@
       url = "github:dmmulroy/jj-starship";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    leaf = {
+      url = "github:DeepanshuMishraa/leaf/v0.22.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nh = {
       url = "https://flakehub.com/f/nix-community/nh/4.3.1";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -228,14 +232,17 @@
         });
         inherit (inputs.nixpkgs.legacyPackages.${system}) jujutsu nushell;
         inherit (inputs.jj-starship.packages.${system}) jj-starship;
+        inherit (inputs.leaf.packages.${system}) leaf;
         inherit (inputs.secure-build.packages.${system}) flakeaudit flakebom;
 
         # In-tree packages (so I can remove tests and stuff)
+        amber = final.callPackage ./nix/amber.nix { };
         corelocationcli = final.callPackage ./nix/corelocationcli.nix { };
         frankensonos = final.callPackage ./nix/frankensonos.nix {
           fenix = inputs.fenix.packages.${system};
         };
         opa = final.callPackage ./nix/opa.nix { };
+        rex-init = final.callPackage ./nix/rex-init.nix { inherit username; };
 
         # VS Code's self-updater overwrote the 1.144.0 store path, which breaks the rsync
         # in Home Manager's copyApps, and `nix build --repair` doesn't rebuild it. This
