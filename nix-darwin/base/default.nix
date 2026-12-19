@@ -83,7 +83,6 @@
         "baked-derivations"
         "build-time-fetch-tree"
         "ca-derivations"
-        "cnsa"
         "parallel-eval"
         "provenance"
         "wasm-builtin"
