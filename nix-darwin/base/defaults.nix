@@ -1,6 +1,21 @@
 { pkgs }:
 
 {
+  # Firefox reads its policies from here; see about:policies. These make Veep's
+  # short links (ds/docs) open instead of searching.
+  CustomSystemPreferences."/Library/Preferences/org.mozilla.firefox" = {
+    EnterprisePoliciesEnabled = true;
+    # Only matters when DNS over HTTPS is on, since it can't see the tailnet
+    DNSOverHTTPS.ExcludedDomains = [
+      "ds"
+      "ts.net"
+    ];
+    Preferences."browser.fixup.domainwhitelist.ds" = {
+      Status = "default";
+      Value = true;
+    };
+  };
+
   CustomUserPreferences."com.apple.desktopservices" = {
     DSDontWriteNetworkStores = true;
     DSDontWriteUSBStores = true;

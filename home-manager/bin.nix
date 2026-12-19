@@ -107,6 +107,11 @@ in
       print "> Cleaning up Nix with nh..."
       ${pkgs.nh}/bin/nh clean all
 
+      # After garbage collection, so there's less to scan. Replaces identical files
+      # in the store with hard links to one copy.
+      print "> Deduplicating the Nix store..."
+      nix store optimise
+
       docker-cleanup
       rust-cleanup
       js-cleanup
