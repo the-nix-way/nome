@@ -41,6 +41,21 @@ in
     '';
   })
 
+  # Download a video to ~/.misc
+  (pkgs.writeShellApplication {
+    name = "misc-dl";
+    runtimeInputs = [ pkgs.yt-dlp ];
+    text = ''
+      if [ $# -ne 1 ]; then
+        echo "usage: misc-dl '<url>'" >&2
+        exit 1
+      fi
+
+      mkdir -p "$HOME/.misc"
+      yt-dlp --paths "$HOME/.misc" -- "$1"
+    '';
+  })
+
   (nu "crate-hash" ''
     # Display the hash for a cargo crate
     def main [
