@@ -167,6 +167,9 @@
     cli.enable = true;
   };
 
+  # Rex, the multiplexer for all work. Also installs its terminfo entry and adds its ssh guard to ~/.ssh/config.
+  rex.enable = true;
+
   # ripgrep
   ripgrep.enable = true;
 

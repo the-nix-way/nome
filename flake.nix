@@ -289,7 +289,7 @@
           { pkgs, ... }:
           import ./home-manager {
             inherit pkgs stateVersion username;
-            imports = [ ];
+            imports = [ inputs.rex.homeModules.default ];
           };
       };
 
