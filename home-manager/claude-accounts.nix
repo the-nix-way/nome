@@ -1,7 +1,7 @@
 # Several Claude Code accounts side by side. Claude Code keeps its settings, history, and login
 # in CLAUDE_CONFIG_DIR (~/.claude when unset), so each account gets its own directory, and a zsh
-# hook sets the variable from the working directory on every cd. The default account keeps
-# ~/.claude with the variable unset, exactly as if this module weren't there.
+# hook sets the variable from the working directory on every cd. An account whose directory is
+# ~/.claude runs with the variable unset, exactly as if this module weren't there.
 {
   config,
   lib,
@@ -21,7 +21,8 @@ let
           type = lib.types.str;
           default = "${home}/.claude-${name}";
           defaultText = lib.literalExpression ''"''${config.home.homeDirectory}/.claude-<name>"'';
-          description = "Claude Code's config directory for this account. Ignored for the default account, which uses ~/.claude.";
+          example = ".claude";
+          description = "Claude Code's config directory for this account. A relative path is relative to the home directory; `.claude` means Claude Code's own default.";
         };
 
         directories = lib.mkOption {
@@ -46,10 +47,20 @@ let
       };
     };
 
-  isDefault = name: name == cfg.default;
-  others = lib.filterAttrs (name: _: !isDefault name) cfg.accounts;
-
   absolute = dir: if lib.hasPrefix "/" dir then dir else "${home}/${dir}";
+
+  # Whether an account uses ~/.claude, Claude Code's own default
+  usesHome = acct: absolute acct.configDir == "${home}/.claude";
+  others = lib.filterAttrs (_: acct: !usesHome acct) cfg.accounts;
+  homeAccounts = lib.attrNames (lib.filterAttrs (_: usesHome) cfg.accounts);
+
+  # Shell code that points Claude Code at an account's directory
+  setConfigDir =
+    acct:
+    if usesHome acct then
+      "unset CLAUDE_CONFIG_DIR"
+    else
+      "export CLAUDE_CONFIG_DIR=${lib.escapeShellArg (absolute acct.configDir)}";
 
   # The account for a directory: one case branch per account that lists directories
   dirBranches = lib.concatStrings (
@@ -72,12 +83,7 @@ let
   # Points CLAUDE_CONFIG_DIR at an account's directory
   setBranches = lib.concatStrings (
     lib.mapAttrsToList (name: acct: ''
-      ${lib.escapeShellArg name}) ${
-        if isDefault name then
-          "unset CLAUDE_CONFIG_DIR"
-        else
-          "export CLAUDE_CONFIG_DIR=${lib.escapeShellArg acct.configDir}"
-      } ;;
+      ${lib.escapeShellArg name}) ${setConfigDir acct} ;;
     '') cfg.accounts
   );
 
@@ -86,28 +92,22 @@ let
   # `claude-<name>` runs Claude Code as that account, wherever you are
   commands = lib.mapAttrsToList (
     name: acct:
-    pkgs.writeShellScriptBin "claude-${name}" (
-      if isDefault name then
-        ''
-          unset CLAUDE_CONFIG_DIR
-          exec claude "$@"
-        ''
-      else
-        ''
-          export CLAUDE_CONFIG_DIR=${lib.escapeShellArg acct.configDir}
-          exec claude "$@"
-        ''
-    )
+    pkgs.writeShellScriptBin "claude-${name}" ''
+      ${setConfigDir acct}
+      exec claude "$@"
+    ''
   ) cfg.accounts;
 
   # Names the account Claude Code would use here
   whichAccount = pkgs.writeShellScriptBin "claude-account" ''
     case "''${CLAUDE_CONFIG_DIR:-}" in
-      "") echo ${lib.escapeShellArg cfg.default} ;;
+      "") echo ${
+        if homeAccounts == [ ] then "unknown (~/.claude)" else lib.escapeShellArg (lib.head homeAccounts)
+      } ;;
     ${
       lib.concatStrings (
         lib.mapAttrsToList (name: acct: ''
-          ${lib.escapeShellArg acct.configDir}) echo ${lib.escapeShellArg name} ;;
+          ${lib.escapeShellArg (absolute acct.configDir)}) echo ${lib.escapeShellArg name} ;;
         '') others
       )
     }  *) echo "unknown ($CLAUDE_CONFIG_DIR)" ;;
@@ -123,14 +123,15 @@ in
       default = false;
       description = ''
         Whether plain `claude` in an interactive zsh asks which account to run as. There's no
-        default: you pick one each time. It doesn't ask in a shell `claude-use` pinned, when
-        input or output isn't a terminal, or for `-p`, `--version`, and `--help`.
+        default: you pick one each time. It doesn't ask in an account's directories, in a shell
+        `claude-use` pinned, when input or output isn't a terminal, or for `-p`, `--version`,
+        and `--help`.
       '';
     };
 
     default = lib.mkOption {
       type = lib.types.str;
-      description = "The account used outside every listed directory. It keeps ~/.claude.";
+      description = "The account used outside every listed directory.";
     };
 
     accounts = lib.mkOption {
@@ -143,6 +144,10 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
+        assertion = lib.length homeAccounts <= 1;
+        message = "Only one of programs.claude-accounts.accounts can use ~/.claude (${lib.concatStringsSep ", " homeAccounts}).";
+      }
+      {
         assertion = cfg.accounts ? ${cfg.default};
         message = "programs.claude-accounts.default (${cfg.default}) must name one of programs.claude-accounts.accounts.";
       }
@@ -153,10 +158,15 @@ in
     # A function, since a script can't change its shell's environment
     programs.zsh.initContent = ''
       # Claude Code accounts (see home-manager/claude-accounts.nix)
-      _claude_account_for_dir() {
+      # The account whose directories hold a directory; fails outside all of them
+      _claude_account_listed() {
         case "$1" in
-      ${dirBranches}    *) echo ${lib.escapeShellArg cfg.default} ;;
+      ${dirBranches}    *) return 1 ;;
         esac
+      }
+
+      _claude_account_for_dir() {
+        _claude_account_listed "$1" || echo ${lib.escapeShellArg cfg.default}
       }
 
       _claude_account_set() {
@@ -203,12 +213,13 @@ in
       (( $+functions[compdef] )) && compdef _claude_use claude-use
 
       ${lib.optionalString cfg.prompt ''
-        # Plain `claude` asks which account to run as, with no default
+        # Plain `claude` asks which account to run as, with no default, outside every
+        # account's directories
         claude() {
           case "''${1:-}" in
             -p|--print|-v|--version|-h|--help) command claude "$@"; return ;;
           esac
-          if [ -n "''${CLAUDE_ACCOUNT_PIN:-}" ] || [ ! -t 0 ] || [ ! -t 1 ]; then
+          if [ -n "''${CLAUDE_ACCOUNT_PIN:-}" ] || [ ! -t 0 ] || [ ! -t 1 ] || _claude_account_listed "$PWD" >/dev/null; then
             command claude "$@"
             return
           fi
@@ -244,10 +255,10 @@ in
     home.activation.claudeAccounts = lib.hm.dag.entryAfter [ "writeBoundary" ] (
       lib.concatStrings (
         lib.mapAttrsToList (_: acct: ''
-          run mkdir -p ${lib.escapeShellArg acct.configDir}
+          run mkdir -p ${lib.escapeShellArg (absolute acct.configDir)}
           ${lib.concatMapStrings (path: ''
-            if [ ! -e ${lib.escapeShellArg "${acct.configDir}/${path}"} ] || [ -L ${lib.escapeShellArg "${acct.configDir}/${path}"} ]; then
-              run ln -sfn ${lib.escapeShellArg "${home}/.claude/${path}"} ${lib.escapeShellArg "${acct.configDir}/${path}"}
+            if [ ! -e ${lib.escapeShellArg "${absolute acct.configDir}/${path}"} ] || [ -L ${lib.escapeShellArg "${absolute acct.configDir}/${path}"} ]; then
+              run ln -sfn ${lib.escapeShellArg "${home}/.claude/${path}"} ${lib.escapeShellArg "${absolute acct.configDir}/${path}"}
             fi
           '') acct.sharedPaths}
         '') others

@@ -53,24 +53,23 @@
     enableZshIntegration = true;
   };
 
-  # Claude Code: Determinate account by default, personal in my own repos (./claude-accounts.nix)
+  # Claude Code: Determinate in ~/dts, personal everywhere else; `claude-work` forces Determinate
+  # (./claude-accounts.nix)
   claude-accounts = {
     enable = true;
-    default = "work";
-    prompt = true;
+    default = "personal";
     accounts = {
       personal = {
-        directories = [
-          "nushell"
-          "oss"
-          "the-nix-way"
-        ];
         sharedPaths = [
           "settings.json"
           "skills"
         ];
       };
-      work = { };
+      # Keeps ~/.claude, where the Determinate login already lives
+      work = {
+        configDir = ".claude";
+        directories = [ "dts" ];
+      };
     };
   };
 
