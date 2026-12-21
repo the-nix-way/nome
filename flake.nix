@@ -238,9 +238,6 @@
         # In-tree packages (so I can remove tests and stuff)
         amber = final.callPackage ./nix/amber.nix { };
         corelocationcli = final.callPackage ./nix/corelocationcli.nix { };
-        frankensonos = final.callPackage ./nix/frankensonos.nix {
-          fenix = inputs.fenix.packages.${system};
-        };
         opa = final.callPackage ./nix/opa.nix { };
         rex-init = final.callPackage ./nix/rex-init.nix { inherit username; };
 
