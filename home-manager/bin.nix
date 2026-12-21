@@ -70,6 +70,23 @@ in
     "${fakeHash}"
   '')
 
+  (nu "find-port" ''
+    # Find an open port for a local HTTP server
+    def main [] {
+      # Every port here is unprivileged and allowed by browsers, which block some lower ones (like 6000)
+      for _ in 1..20 {
+        let candidate = (port)
+        # `port` only checks 127.0.0.1, so also rule out listeners on other addresses, including IPv6
+        let listeners = (^/usr/sbin/lsof -nP $"-iTCP:($candidate)" -sTCP:LISTEN | complete | get stdout)
+        if $candidate >= 49152 and ($listeners | is-empty) {
+          return $candidate
+        }
+      }
+
+      error make --unspanned { msg: "Couldn't find an open port" }
+    }
+  '')
+
   (nu "git-hash" ''
     # Get the hash for the GitHub URL at https://github.com/<owner>/<repo>/archive/<rev>.tar.gz
     def main [
