@@ -16,6 +16,12 @@
     tokyonight-nvim
     vim-cpp-enhanced-highlight
     vim-nix
+    # Finagle/Linkerd delegation tables (no published plugin exists)
+    (pkgs.vimUtils.buildVimPlugin {
+      pname = "dtab-vim";
+      version = "local";
+      src = ./config/dtab/vim;
+    })
     {
       # Tree-sitter parsers and queries; highlighting is enabled per filetype
       plugin = nvim-treesitter.withPlugins (p: [

@@ -1,0 +1,29 @@
+%YAML 1.2
+---
+# Finagle/Linkerd delegation tables: `/prefix => /dest | /fallback;`
+name: Dtab
+file_extensions: [dtab]
+scope: source.dtab
+
+contexts:
+  main:
+    - match: '^\s*#.*$'
+      scope: comment.line.number-sign.dtab
+    # A path directly before `=>` is a dentry's prefix
+    - match: '/[A-Za-z0-9_:.#$%*\\/-]*(?=\s*=>)'
+      scope: entity.name.namespace.dtab
+    - match: '/[A-Za-z0-9_:.#$%*\\/-]*'
+      scope: string.unquoted.path.dtab
+    - match: '=>'
+      scope: keyword.operator.assignment.dtab
+    - match: ';'
+      scope: punctuation.terminator.dtab
+    - match: '[|&*]'
+      scope: keyword.operator.dtab
+    - match: '\d*\.?\d+'
+      scope: constant.numeric.dtab
+    # Special leaves: ! (fail), ~ (neg), $ (empty)
+    - match: '[!~$]'
+      scope: constant.language.dtab
+    - match: '[()]'
+      scope: punctuation.section.group.dtab

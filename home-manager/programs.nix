@@ -22,6 +22,11 @@
       batgrep
       batwatch
     ];
+    # Finagle/Linkerd delegation tables (no published grammar exists)
+    syntaxes.dtab = {
+      src = ./config/dtab;
+      file = "dtab.sublime-syntax";
+    };
     syntaxes.nushell = {
       src = pkgs.fetchFromGitHub {
         owner = "kurokirasama";
