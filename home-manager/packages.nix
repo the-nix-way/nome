@@ -1,7 +1,7 @@
 { pkgs }:
 
 let
-  ai = with pkgs; [ gemini-cli ];
+  ai = with pkgs; [ antigravity-cli ];
 
   basic = with pkgs; [
     findutils
