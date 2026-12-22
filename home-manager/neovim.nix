@@ -10,7 +10,6 @@
   # Neovim plugins
   plugins = with pkgs.vimPlugins; [
     ctrlp-vim
-    gruvbox
     nerdtree
     tabular
     tokyonight-nvim
