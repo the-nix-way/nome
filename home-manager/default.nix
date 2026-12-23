@@ -94,6 +94,9 @@
 
             # Rex config (init.lua is copied by activation.rexConfig)
             ".config/rex/autoname.lua".source = ./config/rex/autoname.lua;
+            # Block plugins, which init.lua declares with rex.plugin
+            ".config/rex/prem/init.lua".source = ./config/rex/prem/init.lua;
+            ".config/rex/disk/init.lua".source = ./config/rex/disk/init.lua;
 
             # SwiftBar plugin: free disk space in the menu bar, refreshed every 5 minutes
             "SwiftBar/disk.5m.sh" = {
@@ -105,39 +108,57 @@
             };
           };
         };
-        launchd.agents.clean-rust-targets = {
-          enable = true;
-          config = {
-            LowPriorityIO = true;
-            ProcessType = "Background";
-            ProgramArguments = [
-              (pkgs.lib.getExe (pkgs.callPackage ../nix/clean-rust-targets.nix { }))
-            ];
-            StandardErrorPath = "/tmp/clean-rust-targets.log";
-            StandardOutPath = "/tmp/clean-rust-targets.log";
-            StartInterval = 3600;
+        launchd.agents = {
+          clean-rust-targets = {
+            enable = true;
+            config = {
+              LowPriorityIO = true;
+              ProcessType = "Background";
+              ProgramArguments = [
+                (pkgs.lib.getExe (pkgs.callPackage ../nix/clean-rust-targets.nix { }))
+              ];
+              StandardErrorPath = "/tmp/clean-rust-targets.log";
+              StandardOutPath = "/tmp/clean-rust-targets.log";
+              StartInterval = 3600;
+            };
           };
-        };
-        # Names Rex tabs and panes after their directories. It's a watcher rather than part of
-        # init.lua; see the comment at the top of autoname.lua. The script's store path is used
-        # so that editing it changes the agent and Home Manager restarts it.
-        launchd.agents.rex-autoname = {
-          enable = true;
-          config = {
-            # Rex installs itself as an app, not through Nix
-            ProgramArguments = [
-              "${pkgs.lib.homeDirectory}/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
-              "do"
-              "${./config/rex/autoname.lua}"
-              "--all"
-            ];
-            # Restart it if it exits, such as when the Rex server restarts
-            KeepAlive = true;
-            ProcessType = "Background";
-            RunAtLoad = true;
-            StandardErrorPath = "/tmp/rex-autoname.log";
-            StandardOutPath = "/tmp/rex-autoname.log";
-            ThrottleInterval = 30;
+          # Measures the folders in my home folder for Rex's disk block, hourly and when the block
+          # asks with launchctl kickstart, so that the block never waits for du; see nix/disk-scan.sh
+          disk-scan = {
+            enable = true;
+            config = {
+              LowPriorityIO = true;
+              ProcessType = "Background";
+              ProgramArguments = [
+                (pkgs.lib.getExe (pkgs.callPackage ../nix/disk-scan.nix { }))
+              ];
+              RunAtLoad = true;
+              StandardErrorPath = "/tmp/disk-scan.log";
+              StandardOutPath = "/tmp/disk-scan.log";
+              StartInterval = 3600;
+            };
+          };
+          # Names Rex tabs and panes after their directories. It's a watcher rather than part of
+          # init.lua; see the comment at the top of autoname.lua. The script's store path is used
+          # so that editing it changes the agent and Home Manager restarts it.
+          rex-autoname = {
+            enable = true;
+            config = {
+              # Rex installs itself as an app, not through Nix
+              ProgramArguments = [
+                "${pkgs.lib.homeDirectory}/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+                "do"
+                "${./config/rex/autoname.lua}"
+                "--all"
+              ];
+              # Restart it if it exits, such as when the Rex server restarts
+              KeepAlive = true;
+              ProcessType = "Background";
+              RunAtLoad = true;
+              StandardErrorPath = "/tmp/rex-autoname.log";
+              StandardOutPath = "/tmp/rex-autoname.log";
+              ThrottleInterval = 30;
+            };
           };
         };
         nix.package = null; # Make sure Home Manager doesn't overwrite my Nix

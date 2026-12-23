@@ -136,3 +136,44 @@ for byte = string.byte("a"), string.byte("z") do
   end
 end
 
+
+-- Blocks of my own, each a Lua module that Home Manager links next to this
+-- file and a plugin of its own, so that one failing doesn't take the other
+-- with it. Each has an action that opens it beside the focused block, or in
+-- a new window.
+rex.plugin { name = "prem", module = "prem" }
+rex.plugin { name = "disk", module = "disk" }
+
+local function open_block(ctx, flavor)
+  local layout = rex.layout.block { flavor = flavor }
+  local _, err
+  if ctx.block_id then
+    _, err = rex.session.new_split {
+      anchor_id = ctx.block_id,
+      direction = "horizontal",
+      side = "after",
+      ratio = 0.55,
+      layout = layout,
+      focus = true,
+    }
+  else
+    _, err = rex.session.new_window { layout = layout }
+  end
+  if err ~= nil then error(err, 0) end
+end
+
+-- rex do prem: Prem's services, live
+rex.action {
+  name = "prem",
+  title = "Prem Services",
+  description = "Show Prem's services beside the focused block",
+  run = function(ctx) open_block(ctx, "dev.prem.services") end,
+}
+
+-- rex do disk: how full the disks are, and what fills them
+rex.action {
+  name = "disk",
+  title = "Disk Usage",
+  description = "Show how full this Mac's disks are beside the focused block",
+  run = function(ctx) open_block(ctx, "dev.nome.disk") end,
+}
