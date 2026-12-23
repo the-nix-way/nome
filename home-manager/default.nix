@@ -26,6 +26,20 @@
               run install -m 644 ${pkgs.rex-init} "$HOME/.config/rex/init.lua"
             '';
 
+            # Has a running Rex server pick up the new config, including the block plugins that
+            # linkGeneration links. Without --autostart=false, rex would start a server that isn't running.
+            rexConfigReload =
+              lib.hm.dag.entryAfter
+                [
+                  "linkGeneration"
+                  "rexConfig"
+                ]
+                ''
+                  run "${pkgs.lib.homeDirectory}/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex" \
+                    --autostart=false --timeout 5s config reload \
+                    || echo "Couldn't reload the Rex config (is the Rex server running?); continuing"
+                '';
+
             # macOS reverts wallpapers that live in the Nix store after a few seconds, so use a copy.
             # The store hash in the filename gives new content a new path, which macOS needs to reload it.
             setWallpaper =

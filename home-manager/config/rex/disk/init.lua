@@ -32,8 +32,7 @@ local HISTORY = 60
 local HOME = os.getenv("HOME")
 local CACHE = (os.getenv("XDG_CACHE_HOME") or (HOME .. "/.cache")) .. "/rex-disk"
 local AGENT = "org.nix-community.home.disk-scan"
--- Rex installs itself as an app, not through Nix
-local REX = HOME .. "/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+local LOG = "/tmp/rex-disk.log"
 
 local SELECTED_BG = "#1f2d3d"
 
@@ -354,24 +353,47 @@ local function measure(self)
 end
 
 -- Runs heavy-cleanup in a terminal below this block. It takes minutes, so it
--- can't run here: rex split returns once the terminal exists. The terminal
--- stays open afterwards, to show what was freed, and this block's free space
--- and sparkline follow along as it runs.
+-- can't run here, and the rex CLI fails when a block calls it, so this asks
+-- the session for the terminal itself. The terminal stays open afterwards, to
+-- show what was freed, and this block's free space and sparkline follow along
+-- as it runs. A failure's whole message goes to LOG, since the notice is one
+-- line.
 local function cleanup(self)
-  local r = rex.exec({
-    REX, "split",
-    "--split=below",
-    "--ratio", "60",
-    "--keep-open",
-    "--label", "heavy-cleanup",
-    "--", "heavy-cleanup",
-  }, { timeout = 10 })
-  if r and r.ok then
-    self.state.notice = nil
-  else
-    self.state.notice = "Couldn't open a terminal for heavy-cleanup: "
-      .. tostring(r and (r.stderr ~= "" and r.stderr or "exit " .. r.code) or "rex didn't run")
+  local args = {
+    direction = "vertical",
+    side = "after",
+    ratio = 0.4,
+    focus = true,
+    layout = rex.layout.block {
+      flavor = "com.superlogical.terminal.shell",
+      label = "heavy-cleanup",
+      options = {
+        command = { "heavy-cleanup" },
+        exit = { on_completion = false },
+      },
+    },
+  }
+  -- Splits this block when it knows its ID, or else the focused block, which
+  -- is this one, since a key reached it.
+  local _, id = pcall(function()
+    return self.id or self.block_id
+  end)
+  if type(id) == "string" then
+    args.anchor_id = id
   end
+  -- Not in pcall: Rex refuses API calls made inside one.
+  local _, err = rex.session.new_split(args)
+  if err == nil then
+    self.state.notice = nil
+    return
+  end
+  local why = tostring(err)
+  local log = io.open(LOG, "a")
+  if log then
+    log:write(os.date("%Y-%m-%d %H:%M:%S "), "heavy-cleanup: ", why, "\n")
+    log:close()
+  end
+  self.state.notice = "Couldn't open a terminal for heavy-cleanup (see " .. LOG .. "): " .. why
 end
 
 -- Drawing ------------------------------------------------------------------
