@@ -133,6 +133,7 @@ in
     # Everything removed is a cache or build output that gets re-downloaded or rebuilt on next use.
     def main [
       --days: int = 30, # Only clean projects idle for at least this many days (0 cleans every project)
+      --node-days: int = 7, # The same for node_modules, which reinstalls quickly
     ] {
       let before = (free-bytes)
 
@@ -149,7 +150,7 @@ in
       js-cleanup
       misc-cleanup
       scanner-cleanup
-      project-cleanup $days
+      project-cleanup $days $node_days
 
       let freed = ((free-bytes) - $before)
       print $"> Heavy cleanup complete, freed ($freed | into filesize) 🧹"
@@ -236,11 +237,12 @@ in
       }
     }
 
-    # Rust target/, node_modules, and .next directories in projects idle for at least $days days
-    def project-cleanup [days: int] {
-      print $"> Deleting build output in projects idle for ($days)+ days under ($env.HOME)..."
+    # Rust target/ and .next directories in projects idle for at least $days days, and node_modules
+    # in projects idle for at least $node_days days
+    def project-cleanup [days: int, node_days: int] {
+      print $"> Deleting build output in projects idle for ($days)+ days, and node_modules in ones idle for ($node_days)+ days, under ($env.HOME)..."
       let home = $env.HOME
-      let cutoff = ((date now) - ($days * 1day))
+      let now = (date now)
 
       (^${pkgs.findutils}/bin/find $home
         "(" -path $"($home)/.*" -o -path $"($home)/Library" -o -path $"($home)/Applications" -o -name .git -o -name .direnv ")" -prune
@@ -250,8 +252,10 @@ in
       | lines
       | where {|dir|
           let project = ($dir | path dirname)
-          let manifest = if (($dir | path basename) == "target") { "Cargo.toml" } else { "package.json" }
-          ($project | path join $manifest | path exists) and ((last-active $project) < $cutoff)
+          let kind = ($dir | path basename)
+          let manifest = if $kind == "target" { "Cargo.toml" } else { "package.json" }
+          let idle_days = if $kind == "node_modules" { $node_days } else { $days }
+          ($project | path join $manifest | path exists) and ((last-active $project) < ($now - ($idle_days * 1day)))
         }
       | remove-all
     }
