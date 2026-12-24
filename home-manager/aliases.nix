@@ -59,8 +59,9 @@
     gfuma = "git fetch upstream; git merge upstream/main";
     gfums = "git fetch upstream; git merge upstream/master";
 
-    # kubectl
+    # Kubernetes
     k = "kubectl";
+    kx = "kubectx";
 
     # Terraform
     tf = "terraform";

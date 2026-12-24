@@ -24,6 +24,8 @@ let
   devOpsTools = with pkgs; [
     dive
     flyctl
+    kubectl
+    kubectx
   ];
 
   versionControlTools = with pkgs; [
