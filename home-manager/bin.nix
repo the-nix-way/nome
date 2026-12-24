@@ -309,6 +309,52 @@ in
     }
   '')
 
+  (nu "rex-toast-demo" ''
+    # An example of a long-running script that shows its progress in a Rex toast: a floating
+    # block in the top right of the active window, which says "Done" at the end and closes 5
+    # seconds later. The toast reads the state file; see home-manager/config/rex/toast/init.lua.
+    def main [
+      --seconds: int = 60, # How long the pretend work takes
+      --title: string = "Example task", # What the toast calls it
+    ] {
+      let state = ($env.XDG_CACHE_HOME? | default ($env.HOME | path join .cache) | path join rex-toast state.json)
+      mkdir ($state | path dirname)
+      report $state $title 0 false
+
+      # The Lua runs in Rex, which fills in the session. Outside Rex there's nowhere to show
+      # a toast, so the work goes ahead without one.
+      let opened = (^rex do -e '
+        local result, err = rex.session.new_layer {
+          bounds = { 0.66, 0.02, 0.32, 0.12 },
+          layout = rex.layout.block { flavor = "dev.toast.progress", label = "toast" },
+          focus = false,
+        }
+        if err ~= nil then error(err, 0) end
+        return result
+      ' | complete)
+      if $opened.exit_code != 0 {
+        print --stderr $"Couldn't open the toast, so carrying on without it: ($opened.stderr | str trim)"
+      }
+
+      let steps = 100
+      for step in 1..$steps {
+        sleep ($seconds * 1sec / $steps)
+        report $state $title $step false
+      }
+      report $state $title 100 true
+      print $"($title) done"
+    }
+
+    # Writes the toast's state in one rename, so the toast never reads half a file
+    def report [state: path, title: string, percent: int, done: bool] {
+      let tmp = $"($state).tmp"
+      { title: $title, percent: $percent, done: $done, updated: ((date now | into int) // 1_000_000_000) }
+      | to json
+      | save --force $tmp
+      mv --force $tmp $state
+    }
+  '')
+
   (nu "weather" ''
     # Show the weather forecast from wttr.in
     def main [

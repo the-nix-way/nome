@@ -111,6 +111,7 @@
             # Block plugins, which init.lua declares with rex.plugin
             ".config/rex/prem/init.lua".source = ./config/rex/prem/init.lua;
             ".config/rex/disk/init.lua".source = ./config/rex/disk/init.lua;
+            ".config/rex/toast/init.lua".source = ./config/rex/toast/init.lua;
 
             # SwiftBar plugin: free disk space in the menu bar, refreshed every 5 minutes
             "SwiftBar/disk.5m.sh" = {

@@ -143,6 +143,8 @@ end
 -- a new window.
 rex.plugin { name = "prem", module = "prem" }
 rex.plugin { name = "disk", module = "disk" }
+-- A progress toast for long-running scripts; rex-toast-demo opens one
+rex.plugin { name = "toast", module = "toast" }
 
 local function open_block(ctx, flavor)
   local layout = rex.layout.block { flavor = flavor }
