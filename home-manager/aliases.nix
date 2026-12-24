@@ -73,8 +73,8 @@
 
     # Misc
     ff = "fastfetch";
-    # Show how much disk space is left (the home directory's volume)
-    disk-space = "df -h ${pkgs.lib.homeDirectory}";
+    # Rex's disk block: how full the disks are, and what fills them
+    disk = "rex do disk";
 
     # Network
     dns-servers = "scutil --dns | grep nameserver | sort -u";
