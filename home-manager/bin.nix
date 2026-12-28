@@ -134,6 +134,7 @@ in
     def main [
       --days: int = 30, # Only clean projects idle for at least this many days (0 cleans every project)
       --node-days: int = 7, # The same for node_modules, which reinstalls quickly
+      --target-hours: int = 48, # Only delete Rust target/ directories untouched for this many hours
     ] {
       let before = (free-bytes)
 
@@ -150,7 +151,7 @@ in
       js-cleanup
       misc-cleanup
       scanner-cleanup
-      project-cleanup $days $node_days
+      project-cleanup $days $node_days $target_hours
 
       let freed = ((free-bytes) - $before)
       print $"> Heavy cleanup complete, freed ($freed | into filesize) 🧹"
@@ -237,10 +238,10 @@ in
       }
     }
 
-    # Rust target/ and .next directories in projects idle for at least $days days, and node_modules
-    # in projects idle for at least $node_days days
-    def project-cleanup [days: int, node_days: int] {
-      print $"> Deleting build output in projects idle for ($days)+ days, and node_modules in ones idle for ($node_days)+ days, under ($env.HOME)..."
+    # Rust target/ directories untouched for at least $target_hours hours, .next directories in
+    # projects idle for at least $days days, and node_modules in ones idle for at least $node_days days
+    def project-cleanup [days: int, node_days: int, target_hours: int] {
+      print $"> Deleting Rust target/ untouched for ($target_hours)+ hours, .next in projects idle for ($days)+ days, and node_modules in ones idle for ($node_days)+ days, under ($env.HOME)..."
       let home = $env.HOME
       let now = (date now)
 
@@ -254,10 +255,29 @@ in
           let project = ($dir | path dirname)
           let kind = ($dir | path basename)
           let manifest = if $kind == "target" { "Cargo.toml" } else { "package.json" }
-          let idle_days = if $kind == "node_modules" { $node_days } else { $days }
-          ($project | path join $manifest | path exists) and ((last-active $project) < ($now - ($idle_days * 1day)))
+          if not ($project | path join $manifest | path exists) {
+            return false
+          }
+          match $kind {
+            "target" => ((last-touched $dir $project) < ($now - ($target_hours * 1hr)))
+            "node_modules" => ((last-active $project) < ($now - ($node_days * 1day)))
+            _ => ((last-active $project) < ($now - ($days * 1day)))
+          }
         }
       | remove-all
+    }
+
+    # When a Rust target/ directory was last touched: the newest of its project's activity and the
+    # directories two levels into it, such as target/debug/deps, which every build that does
+    # anything changes
+    def last-touched [target: path, project: path]: nothing -> datetime {
+      let built = (^${pkgs.findutils}/bin/find $target -maxdepth 2 -type d -print0
+        | complete
+        | get stdout
+        | split row (char nul)
+        | compact --empty
+        | each {|d| ls --directory $d | get modified.0 })
+      [(last-active $project)] | append $built | sort | last
     }
 
     # When a project was last worked on: its latest commit or Git index update, else the directory's mtime
