@@ -139,8 +139,8 @@ end
 
 -- Blocks of my own, each a Lua module that Home Manager links next to this
 -- file and a plugin of its own, so that one failing doesn't take the other
--- with it. Each has an action that opens it beside the focused block, or in
--- a new window.
+-- with it. Each has an action that opens it: prem beside the focused block,
+-- disk as a pop-up.
 rex.plugin { name = "prem", module = "prem" }
 rex.plugin { name = "disk", module = "disk" }
 -- A progress toast for long-running scripts; rex-toast-demo opens one
@@ -164,6 +164,35 @@ local function open_block(ctx, flavor)
   if err ~= nil then error(err, 0) end
 end
 
+-- Opens a block as a pop-up: a floating layer in the middle of the active
+-- window, with focus, so q closes it and goes back to where you were. If one
+-- of flavor is already floating, it's focused rather than opened twice.
+local POPUP_BOUNDS = { 0.12, 0.08, 0.76, 0.84 }
+local function open_popup(flavor)
+  local view = rex.session.view {}
+  for _, window in ipairs(view.windows) do
+    for _, layer in ipairs(window.layers) do
+      if layer.kind ~= "tiled" then
+        for _, block in ipairs(layer.blocks) do
+          if block.flavor == flavor then
+            local _, err = rex.session.focus_block { block_id = block.block_id }
+            if err ~= nil then error(err, 0) end
+            return
+          end
+        end
+      end
+    end
+  end
+
+  local layout = rex.layout.block { flavor = flavor }
+  local _, err = rex.session.new_layer { bounds = POPUP_BOUNDS, layout = layout, focus = true }
+  -- A session with no window has nowhere to float a layer
+  if err ~= nil and #view.windows == 0 then
+    _, err = rex.session.new_window { layout = layout }
+  end
+  if err ~= nil then error(err, 0) end
+end
+
 -- rex do prem: Prem's services, live
 rex.action {
   name = "prem",
@@ -176,6 +205,6 @@ rex.action {
 rex.action {
   name = "disk",
   title = "Disk Usage",
-  description = "Show how full this Mac's disks are beside the focused block",
-  run = function(ctx) open_block(ctx, "dev.nome.disk") end,
+  description = "Show how full this Mac's disks are in a pop-up",
+  run = function() open_popup("dev.nome.disk") end,
 }
